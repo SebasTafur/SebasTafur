@@ -1,0 +1,27 @@
+name: streak
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Draw the card
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -o pipefail
+          gh api graphql -f query='query { user(login: "SebasTafur") { contributionsCollection { contributionCalendar { totalContributions weeks { contributionDays { contributionCount weekday } } } } } }' | python3 streak.py > card.tmp
+          mv card.tmp streak.svg
+      - name: Commit if it changed
+        run: |
+          git add streak.svg
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update streak card"
+          git push
